@@ -32,6 +32,12 @@ logger = logging.getLogger(__name__)
 fake = Faker()
 Faker.seed(12345)
 
+# Redirect to test database if one is configured, so tests never
+# read/write to the real dev database (fastapi_db)
+if settings.TEST_DATABASE_URL:
+    settings.DATABASE_URL = settings.TEST_DATABASE_URL
+
+
 test_engine = get_engine(database_url=settings.DATABASE_URL)
 TestingSessionLocal = get_sessionmaker(engine=test_engine)
 
