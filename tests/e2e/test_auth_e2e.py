@@ -4,12 +4,7 @@ import uuid
 
 
 def register_user_via_ui(page, base_url, username, email, password):
-    """Helper: fills and submits the registration form via the actual UI."""
     page.goto(f'{base_url}register')
-    page.screenshot(path="/tmp/register_page_debug.png")  # DIAGNOSTIC
-    print(f"DEBUG - page title: {page.title()}")
-    print(f"DEBUG - page URL after goto: {page.url}")
-    print(f"DEBUG - page content snippet: {page.content()[:500]}")
     page.fill('#username', username)
     page.fill('#email', email)
     page.fill('#first_name', 'Test')
@@ -17,7 +12,13 @@ def register_user_via_ui(page, base_url, username, email, password):
     page.fill('#password', password)
     page.fill('#confirm_password', password)
     page.click('button:text("Register")')
-
+    page.wait_for_timeout(3000)
+    
+    error_visible = 'hidden' not in (page.get_attribute('#errorAlert', 'class') or '')
+    if error_visible:
+        print(f"REGISTRATION ERROR: {page.inner_text('#errorMessage')}")
+    else:
+        print("No error alert visible after registration attempt")
 
 # ---------------------------------------------------------------------------
 # Positive scenarios
@@ -28,7 +29,7 @@ def test_register_valid_data_shows_success(page, fastapi_server):
     username = f"e2euser_{unique}"
     email = f"{username}@example.com"
 
-    register_user_via_ui(page, fastapi_server, username, email, "SecurePass123")
+    register_user_via_ui(page, fastapi_server, username, email, "SecurePass123!")
 
     success_alert = page.locator('#successAlert')
     success_alert.wait_for(state='visible', timeout=15000)
@@ -41,7 +42,7 @@ def test_login_valid_credentials_shows_success(page, fastapi_server):
     unique = uuid.uuid4().hex[:8]
     username = f"e2elogin_{unique}"
     email = f"{username}@example.com"
-    password = "SecurePass123"
+    password = "SecurePass123!"
 
     register_user_via_ui(page, fastapi_server, username, email, password)
     page.locator('#successAlert').wait_for(state='visible', timeout=15000)
@@ -82,7 +83,7 @@ def test_login_wrong_password_shows_error(page, fastapi_server):
     unique = uuid.uuid4().hex[:8]
     username = f"e2ewrong_{unique}"
     email = f"{username}@example.com"
-    password = "SecurePass123"
+    password = "SecurePass123!"
 
     register_user_via_ui(page, fastapi_server, username, email, password)
     page.locator('#successAlert').wait_for(state='visible', timeout=15000)
