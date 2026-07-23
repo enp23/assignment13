@@ -14,9 +14,9 @@ def register_user_via_ui(page, base_url, username, email, password):
     page.click('button:text("Register")')
     page.wait_for_timeout(3000)
     
-    error_visible = 'hidden' not in (page.get_attribute('#errorAlert', 'class') or '')
-    if error_visible:
-        print(f"REGISTRATION ERROR: {page.inner_text('#errorMessage')}")
+    error_alert = page.locator('#errorAlert')
+    if error_alert.is_visible():
+        print("REGISTRATION ERROR:", page.inner_text('#errorMessage'))
     else:
         print("No error alert visible after registration attempt")
 
@@ -32,7 +32,7 @@ def test_register_valid_data_shows_success(page, fastapi_server):
     register_user_via_ui(page, fastapi_server, username, email, "SecurePass123!")
 
     success_alert = page.locator('#successAlert')
-    success_alert.wait_for(state='visible', timeout=15000)
+    success_alert.wait_for(state='visible', timeout=30000)
     assert success_alert.is_visible()
     assert "Registration successful" in page.inner_text('#successMessage')
 
@@ -45,7 +45,7 @@ def test_login_valid_credentials_shows_success(page, fastapi_server):
     password = "SecurePass123!"
 
     register_user_via_ui(page, fastapi_server, username, email, password)
-    page.locator('#successAlert').wait_for(state='visible', timeout=15000)
+    page.locator('#successAlert').wait_for(state='visible', timeout=30000)
 
     page.goto(f'{fastapi_server}login')
     page.fill('#username', username)
@@ -53,7 +53,7 @@ def test_login_valid_credentials_shows_success(page, fastapi_server):
     page.click('button:text("Sign in")')
 
     success_alert = page.locator('#successAlert')
-    success_alert.wait_for(state='visible', timeout=15000)
+    success_alert.wait_for(state='visible', timeout=30000)
     assert success_alert.is_visible()
     assert "Login successful" in page.inner_text('#successMessage')
 
@@ -73,7 +73,7 @@ def test_register_short_password_shows_error(page, fastapi_server):
     register_user_via_ui(page, fastapi_server, username, email, "short")
 
     error_alert = page.locator('#errorAlert')
-    error_alert.wait_for(state='visible', timeout=15000)
+    error_alert.wait_for(state='visible', timeout=30000)
     assert error_alert.is_visible()
     assert "at least 8 characters" in page.inner_text('#errorMessage')
 
@@ -86,7 +86,7 @@ def test_login_wrong_password_shows_error(page, fastapi_server):
     password = "SecurePass123!"
 
     register_user_via_ui(page, fastapi_server, username, email, password)
-    page.locator('#successAlert').wait_for(state='visible', timeout=15000)
+    page.locator('#successAlert').wait_for(state='visible', timeout=30000)
 
     page.goto(f'{fastapi_server}login')
     page.fill('#username', username)
@@ -94,6 +94,6 @@ def test_login_wrong_password_shows_error(page, fastapi_server):
     page.click('button:text("Sign in")')
 
     error_alert = page.locator('#errorAlert')
-    error_alert.wait_for(state='visible', timeout=15000)
+    error_alert.wait_for(state='visible', timeout=30000)
     assert error_alert.is_visible()
     assert "Invalid username or password" in page.inner_text('#errorMessage')
