@@ -1,264 +1,80 @@
-# 📦 Project Setup
+# Module 13: JWT Auth Front-End, Playwright E2E Tests
 
----
+## Summary
 
-# 🧩 1. Install Homebrew (Mac Only)
+Builds on Module 12's JWT authentication API by adding real front-end pages for login and registration, connecting them to the existing `/auth/register` and `/auth/login` endpoints, and adding genuine Playwright browser-automation E2E tests covering both successful and failing auth flows. CI/CD continues to run tests, scan for vulnerabilities, and deploy to Docker Hub on success.
 
-> Skip this step if you're on Windows.
+## What Was Added
 
-Homebrew is a package manager for macOS.  
-You’ll use it to easily install Git, Python, Docker, etc.
+### 1. Front-End Pages (`templates/`)
 
-**Install Homebrew:**
+- **`login.html`** — username/password form. Client-side checks are minimal (non-empty fields only), consistent with the idea that login doesn't need to validate password *strength*, just that credentials were entered. On success, stores the access/refresh tokens in `localStorage` and redirects.
+- **`register.html`** — username, email, first/last name, password, and confirm-password fields. Client-side validation includes:
+  - Email format (regex)
+  - Password length (≥8 characters) and complexity (uppercase, lowercase, digit) — mirrors the server-side `PasswordMixin` rules from Module 12
+  - Live password-match checking as the user types
+  - On success, **redirects to `/login`** rather than showing an in-page success message
 
-```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
+### 2. Playwright E2E Tests (`tests/e2e/test_auth_e2e.py`)
 
-**Verify Homebrew:**
+Real browser-automation tests (not just HTTP requests) driving the actual `login.html`/`register.html` forms:
 
-```bash
-brew --version
-```
+- **Positive:**
+  - `test_register_valid_data_shows_success` — registers with valid data, confirms redirect to `/login`
+  - `test_login_valid_credentials_shows_success` — registers, then logs in, confirms the success message and a real access token in `localStorage`
+- **Negative:**
+  - `test_register_short_password_shows_error` — confirms the front-end validation catches a short password before the request ever reaches the server
+  - `test_login_wrong_password_shows_error` — confirms a `401` from the server surfaces as a visible "invalid credentials" message in the UI
 
-If you see a version number, you're good to go.
+A helper (`wait_for_alert_or_fail_with_reason`) reports which alert (success/error) actually appeared, or the current page state, if a test fails — making future failures self-diagnosing rather than a bare timeout.
 
----
+## Key Design Patterns Demonstrated
 
-# 🧩 2. Install and Configure Git
+1. **Client-side + server-side validation layering** — client-side checks (instant feedback) mirror but don't replace server-side Pydantic validation (the actual security boundary)
+2. **Factory Pattern** — `Calculation.create()`, carried over from Module 11
+3. **Dependency Injection** — `get_db()`, `get_current_user()`, `get_current_active_user()`
+4. **In-process vs. subprocess testing** — schema unit tests, `requests`-based API tests, and Playwright browser tests each verify a different layer of the same auth flow
 
-## Install Git
+## Module Alignment
 
-- **MacOS (using Homebrew)**
+- ✅ JWT login/registration routes
+- ✅ Front-end pages with client-side validation
+- ✅ Playwright E2E tests, positive and negative scenarios
+- ✅ CI/CD: test → security scan → deploy to Docker Hub
 
-```bash
-brew install git
-```
+## Requirements
 
-- **Windows**
+- Python 3.12
+- Docker and Docker Compose
 
-Download and install [Git for Windows](https://git-scm.com/download/win).  
-Accept the default options during installation.
-
-**Verify Git:**
-
-```bash
-git --version
-```
-
----
-
-## Configure Git Globals
-
-Set your name and email so Git tracks your commits properly:
+## Setting Up the Development Environment
 
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email "your_email@example.com"
-```
-
-Confirm the settings:
-
-```bash
-git config --list
-```
-
----
-
-## Generate SSH Keys and Connect to GitHub
-
-> Only do this once per machine.
-
-1. Generate a new SSH key:
-
-```bash
-ssh-keygen -t ed25519 -C "your_email@example.com"
-```
-
-(Press Enter at all prompts.)
-
-2. Start the SSH agent:
-
-```bash
-eval "$(ssh-agent -s)"
-```
-
-3. Add the SSH private key to the agent:
-
-```bash
-ssh-add ~/.ssh/id_ed25519
-```
-
-4. Copy your SSH public key:
-
-- **Mac/Linux:**
-
-```bash
-cat ~/.ssh/id_ed25519.pub | pbcopy
-```
-
-- **Windows (Git Bash):**
-
-```bash
-cat ~/.ssh/id_ed25519.pub | clip
-```
-
-5. Add the key to your GitHub account:
-   - Go to [GitHub SSH Settings](https://github.com/settings/keys)
-   - Click **New SSH Key**, paste the key, save.
-
-6. Test the connection:
-
-```bash
-ssh -T git@github.com
-```
-
-You should see a success message.
-
----
-
-# 🧩 3. Clone the Repository
-
-Now you can safely clone the course project:
-
-```bash
-git clone <repository-url>
-cd <repository-directory>
-```
-
----
-
-# 🛠️ 4. Install Python 3.10+
-
-## Install Python
-
-- **MacOS (Homebrew)**
-
-```bash
-brew install python
-```
-
-- **Windows**
-
-Download and install [Python for Windows](https://www.python.org/downloads/).  
-✅ Make sure you **check the box** `Add Python to PATH` during setup.
-
-**Verify Python:**
-
-```bash
-python3 --version
-```
-or
-```bash
-python --version
-```
-
----
-
-## Create and Activate a Virtual Environment
-
-(Optional but recommended)
-
-```bash
-python3 -m venv venv
-source venv/bin/activate   # Mac/Linux
-venv\Scripts\activate.bat  # Windows
-```
-
-### Install Required Packages
-
-```bash
+git clone git@github.com:enp23/assignment13.git
+cd assignment13
+python3.12 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
+docker compose up -d --build
 ```
 
----
-
-# 🐳 5. (Optional) Docker Setup
-
-> Skip if Docker isn't used in this module.
-
-## Install Docker
-
-- [Install Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/)
-- [Install Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/)
-
-## Build Docker Image
+## Running Tests
 
 ```bash
-docker build -t <image-name> .
+pytest                          # full suite
+pytest tests/e2e/ -v            # Playwright + subprocess-based E2E tests only
+pytest --cov=app --cov-report=term-missing   # with coverage detail
 ```
 
-## Run Docker Container
+E2E tests run against a dedicated test database (`fastapi_test_db`), kept separate from `fastapi_db` via `TEST_DATABASE_URL`, passed explicitly to the subprocess test server.
 
-```bash
-docker run -it --rm <image-name>
-```
+## API Docs
+http://localhost:8000/docs
 
----
+## Front-End Pages
+http://localhost:8000/login
+http://localhost:8000/register
 
-# 🚀 6. Running the Project
+## Docker Hub
 
-- **Without Docker**:
-
-```bash
-python main.py
-```
-
-(or update this if the main script is different.)
-
-- **With Docker**:
-
-```bash
-docker run -it --rm <image-name>
-```
-
----
-
-# 📝 7. Submission Instructions
-
-After finishing your work:
-
-```bash
-git add .
-git commit -m "Complete Module X"
-git push origin main
-```
-
-Then submit the GitHub repository link as instructed.
-
----
-
-# 🔥 Useful Commands Cheat Sheet
-
-| Action                         | Command                                          |
-| ------------------------------- | ------------------------------------------------ |
-| Install Homebrew (Mac)          | `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` |
-| Install Git                     | `brew install git` or Git for Windows installer |
-| Configure Git Global Username  | `git config --global user.name "Your Name"`      |
-| Configure Git Global Email     | `git config --global user.email "you@example.com"` |
-| Clone Repository                | `git clone <repo-url>`                          |
-| Create Virtual Environment     | `python3 -m venv venv`                           |
-| Activate Virtual Environment   | `source venv/bin/activate` / `venv\Scripts\activate.bat` |
-| Install Python Packages        | `pip install -r requirements.txt`               |
-| Build Docker Image              | `docker build -t <image-name> .`                |
-| Run Docker Container            | `docker run -it --rm <image-name>`               |
-| Push Code to GitHub             | `git add . && git commit -m "message" && git push` |
-
----
-
-# 📋 Notes
-
-- Install **Homebrew** first on Mac.
-- Install and configure **Git** and **SSH** before cloning.
-- Use **Python 3.10+** and **virtual environments** for Python projects.
-- **Docker** is optional depending on the project.
-
----
-
-# 📎 Quick Links
-
-- [Homebrew](https://brew.sh/)
-- [Git Downloads](https://git-scm.com/downloads)
-- [Python Downloads](https://www.python.org/downloads/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- [GitHub SSH Setup Guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
+[https://hub.docker.com/repository/docker/en23/assignment13/](https://hub.docker.com/repository/docker/en23/assigment13/)
