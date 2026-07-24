@@ -166,8 +166,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             // Show success message
-            showSuccess('Registration successful! Redirecting to login...');
-
+            // showSuccess('Registration successful! Redirecting to login...'); //removing because it's getting called on page load
             // Redirect to login page after 2 seconds
             setTimeout(() => {
                 window.location.href = '/login';
